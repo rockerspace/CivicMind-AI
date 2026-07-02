@@ -8,6 +8,7 @@
 // ─── CURRENT STATE ────────────────────────────────────────────────
 let currentStateId = 'karnataka';
 let feedInterval = null;
+let currentDomainFilter = 'all';
 
 // ─── ALL INDIA STATE DATA ─────────────────────────────────────────
 const INDIA_STATES = {
@@ -1462,8 +1463,47 @@ function initNavigation() {
     pill.addEventListener('click', () => {
       document.querySelectorAll('.domain-pill').forEach(p => p.classList.remove('active'));
       pill.classList.add('active');
+      const domain = pill.dataset.domain;
+      filterDashboardByDomain(domain);
     });
   });
+}
+
+function filterDashboardByDomain(domain) {
+  currentDomainFilter = domain;
+
+  // 1. Filter KPI cards
+  const kpiCards = document.querySelectorAll('.kpi-grid .kpi-card');
+  kpiCards.forEach(card => {
+    const cardDomain = card.dataset.domain;
+    if (domain === 'all' || cardDomain === domain) {
+      card.style.display = '';
+    } else {
+      card.style.display = 'none';
+    }
+  });
+
+  // 2. Re-init live feed
+  const s = INDIA_STATES[currentStateId];
+  if (s) {
+    if (feedInterval) clearInterval(feedInterval);
+    const feed = document.getElementById('live-feed');
+    if (feed) feed.innerHTML = '';
+    initLiveFeed(s);
+  }
+
+  // 3. Sync Analytics tabs if relevant
+  if (domain !== 'all') {
+    const analyticsTab = document.querySelector(`.domain-tab[data-chart-domain="${domain}"]`);
+    if (analyticsTab) {
+      document.querySelectorAll('.domain-tab').forEach(t => t.classList.remove('active'));
+      analyticsTab.classList.add('active');
+      updateMainChart(domain);
+    }
+  }
+
+  // 4. Filter Decision Advisor recommendations if relevant
+  filterRecommendationsByDomain(domain);
 }
 
 window.switchModule = function(modId) {
@@ -1530,10 +1570,26 @@ function initDistrictGrid(stateData) {
 function initLiveFeed(stateData) {
   const feed = document.getElementById('live-feed');
   if (!feed) return;
+
+  const domainMap = {
+    all: ['env', 'transport', 'health', 'utility', 'community'],
+    transport: ['transport'],
+    environment: ['env'],
+    health: ['health'],
+    utilities: ['utility']
+  };
+
+  const activeTypes = domainMap[currentDomainFilter] || domainMap.all;
+  const filteredEvents = stateData.feedEvents.filter(e => activeTypes.includes(e.type));
+
   let index = 0;
+  if (filteredEvents.length === 0) {
+    feed.innerHTML = '<div class="feed-item-empty" style="text-align:center;padding:20px;color:var(--text-muted);font-size:12px;">No active events in this category.</div>';
+    return;
+  }
 
   function addFeedItem() {
-    const item = stateData.feedEvents[index % stateData.feedEvents.length];
+    const item = filteredEvents[index % filteredEvents.length];
     index++;
     const timeStr = new Date().toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' });
     const el = document.createElement('div');
@@ -1543,7 +1599,7 @@ function initLiveFeed(stateData) {
     while (feed.children.length > 12) feed.removeChild(feed.lastChild);
   }
 
-  for (let i = 0; i < Math.min(6, stateData.feedEvents.length); i++) addFeedItem();
+  for (let i = 0; i < Math.min(6, filteredEvents.length); i++) addFeedItem();
   feedInterval = setInterval(addFeedItem, 7000);
 }
 
@@ -1771,39 +1827,84 @@ const RECOMMENDATIONS = [
 ];
 
 function initAdvisor() {
+  filterRecommendationsByDomain(currentDomainFilter);
+}
+
+function filterRecommendationsByDomain(domain) {
   const list = document.getElementById('recommendation-list');
   if(!list) return;
   list.innerHTML = '';
+
+  const domainStringMap = {
+    all: null,
+    transport: '🚌 Transportation',
+    environment: '🌿 Environment',
+    health: '🏥 Healthcare',
+    utilities: '⚡ Utilities'
+  };
+
+  const targetDomainString = domainStringMap[domain];
+  let firstRec = null;
+
   RECOMMENDATIONS.forEach(rec => {
-    const card = document.createElement('div');
-    card.className = 'rec-card';
-    card.innerHTML = `
-      <div class="rec-header">
-        <span class="rec-urgency ${rec.urgency}">${rec.urgency}</span>
-        <div style="font-size:11px;color:var(--text-muted)">${rec.domain}</div>
-        <div class="rec-title">${rec.title}</div>
-      </div>
-      <div class="rec-body">${rec.body}</div>
-      <div class="rec-metrics">
-        <div class="rec-metric"><span class="rec-metric-label">Impact</span><span class="rec-metric-val" style="color:${rec.impact>80?'#10b981':rec.impact>65?'#f59e0b':'#ef4444'}">${rec.impact}/100</span></div>
-        <div class="rec-metric"><span class="rec-metric-label">Confidence</span><span class="rec-metric-val">${rec.confidence}%</span></div>
-        <div class="rec-metric"><span class="rec-metric-label">Population</span><span class="rec-metric-val">${rec.population}</span></div>
-        <div class="rec-metric"><span class="rec-metric-label">Resources</span><span class="rec-metric-val">${rec.resources}</span></div>
-        <div class="rec-metric"><span class="rec-metric-label">Act by</span><span class="rec-metric-val">${rec.urgency_days===0?'Now':rec.urgency_days===1?'Tomorrow':rec.urgency_days+' days'}</span></div>
-      </div>
-      <div class="rec-actions">
-        <button class="btn btn-primary btn-sm">Schedule Action</button>
-        <button class="btn btn-ghost btn-sm">Generate Report</button>
-        <button class="btn btn-ghost btn-sm explain-btn" data-id="${rec.id}">Why AI? →</button>
-      </div>`;
-    card.addEventListener('click', e => {
-      document.querySelectorAll('.rec-card').forEach(c => c.classList.remove('selected'));
-      card.classList.add('selected');
-      showExplainability(rec);
-    });
-    list.appendChild(card);
+    if (!targetDomainString || rec.domain === targetDomainString) {
+      if (!firstRec) firstRec = rec;
+      const card = document.createElement('div');
+      card.className = 'rec-card';
+      card.innerHTML = `
+        <div class="rec-header">
+          <span class="rec-urgency ${rec.urgency}">${rec.urgency}</span>
+          <div style="font-size:11px;color:var(--text-muted)">${rec.domain}</div>
+          <div class="rec-title">${rec.title}</div>
+        </div>
+        <div class="rec-body">${rec.body}</div>
+        <div class="rec-metrics">
+          <div class="rec-metric"><span class="rec-metric-label">Impact</span><span class="rec-metric-val" style="color:${rec.impact>80?'#10b981':rec.impact>65?'#f59e0b':'#ef4444'}">${rec.impact}/100</span></div>
+          <div class="rec-metric"><span class="rec-metric-label">Confidence</span><span class="rec-metric-val">${rec.confidence}%</span></div>
+          <div class="rec-metric"><span class="rec-metric-label">Population</span><span class="rec-metric-val">${rec.population}</span></div>
+          <div class="rec-metric"><span class="rec-metric-label">Resources</span><span class="rec-metric-val">${rec.resources}</span></div>
+          <div class="rec-metric"><span class="rec-metric-label">Act by</span><span class="rec-metric-val">${rec.urgency_days===0?'Now':rec.urgency_days===1?'Tomorrow':rec.urgency_days+' days'}</span></div>
+        </div>
+        <div class="rec-actions">
+          <button class="btn btn-primary btn-sm">Schedule Action</button>
+          <button class="btn btn-ghost btn-sm">Generate Report</button>
+          <button class="btn btn-ghost btn-sm explain-btn" data-id="${rec.id}">Why AI? →</button>
+        </div>`;
+      card.addEventListener('click', e => {
+        document.querySelectorAll('.rec-card').forEach(c => c.classList.remove('selected'));
+        card.classList.add('selected');
+        showExplainability(rec);
+      });
+      list.appendChild(card);
+    }
   });
-  populateImpactMatrix();
+
+  if (firstRec) {
+    showExplainability(firstRec);
+  } else {
+    const content = document.getElementById('explain-content');
+    if (content) content.innerHTML = '<div style="color:var(--text-muted);font-size:12px;text-align:center;padding:20px;">Select a recommendation to view explanation.</div>';
+  }
+
+  // Also filter or update the scatter plot / matrix dots
+  const plot = document.getElementById('impact-matrix');
+  if (plot) {
+    plot.innerHTML = '';
+    const colors = { critical:'#ef4444', high:'#f59e0b', medium:'#3b82f6', low:'#10b981' };
+    RECOMMENDATIONS.forEach(rec => {
+      if (!targetDomainString || rec.domain === targetDomainString) {
+        const dot = document.createElement('div');
+        dot.className = 'matrix-dot';
+        dot.style.cssText = `left:${rec.matrix.x}%;top:${100-rec.matrix.y}%;background:${colors[rec.urgency]};box-shadow:0 0 8px ${colors[rec.urgency]}`;
+        const lbl = document.createElement('div');
+        lbl.className = 'matrix-dot-label';
+        lbl.textContent = rec.domain.split(' ')[1];
+        dot.appendChild(lbl);
+        dot.addEventListener('click', () => { showExplainability(rec); showToast(`Viewing: ${rec.title}`, 'info'); });
+        plot.appendChild(dot);
+      }
+    });
+  }
 }
 
 function showExplainability(rec) {
