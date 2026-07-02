@@ -39,11 +39,14 @@
       </div>
     </div>
 
-    <div class="city-selector">
+    <button class="city-selector" id="state-picker-btn" aria-label="Switch state">
       <div class="city-dot"></div>
-      <span id="city-name">Bengaluru, Karnataka</span>
+      <div class="city-selector-info">
+        <span class="city-capital" id="city-name">Bengaluru</span>
+        <span class="city-state-name" id="state-label">Karnataka</span>
+      </div>
       <i data-lucide="chevron-down" class="city-chevron"></i>
-    </div>
+    </button>
 
     <nav class="sidebar-nav">
       <div class="nav-section-label">Platform</div>
@@ -991,6 +994,28 @@
 
 <!-- TOAST CONTAINER -->
 <div id="toast-container"></div>
+
+<!-- STATE PICKER MODAL -->
+<div class="state-modal-overlay" id="state-modal-overlay">
+  <div class="state-modal">
+    <div class="state-modal-header">
+      <div>
+        <h2 class="state-modal-title">🇮🇳 Select State or UT</h2>
+        <p class="state-modal-subtitle">All 36 states & union territories covered</p>
+      </div>
+      <button class="state-modal-close" id="state-modal-close" aria-label="Close">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+    <div class="state-search-wrap">
+      <i data-lucide="search" class="state-search-icon"></i>
+      <input type="text" id="state-search" placeholder="Search state or city..." class="state-search-input" />
+    </div>
+    <div class="state-modal-body" id="state-modal-body">
+      <!-- Populated by JS -->
+    </div>
+  </div>
+</div>
 
 <script src="app.js"></script>
 </body>
