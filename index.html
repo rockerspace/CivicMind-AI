@@ -316,7 +316,7 @@
       <div class="module-header">
         <div>
           <h1 class="module-title">AI Assistant</h1>
-          <p class="module-subtitle">Conversational analytics powered by Gemini + RAG • Ask anything about your city</p>
+          <p class="module-subtitle">Conversational analytics powered by Gemini + RAG • Protected by AI Guardrails</p>
         </div>
         <div class="module-actions">
           <button class="btn btn-ghost" id="clear-chat-btn"><i data-lucide="trash-2"></i> Clear</button>
@@ -336,7 +336,7 @@
                   <span class="msg-sender">CivicMind AI</span>
                   <span class="msg-model">Gemini 2.0 Pro</span>
                 </div>
-                <p>Hello! I'm your AI city analyst powered by Gemini and connected to live data streams across Bengaluru. I can help you:</p>
+                <p>Hello! I'm your AI city analyst powered by Gemini and connected to live data streams across India. I can help you:</p>
                 <ul class="msg-list">
                   <li>Analyze patterns across transportation, environment, health, and utilities</li>
                   <li>Predict outcomes and forecast city metrics</li>
@@ -347,7 +347,7 @@
                 <p>What would you like to explore today?</p>
                 <div class="msg-sources">
                   <span class="source-chip"><i data-lucide="database"></i> 12 live sources</span>
-                  <span class="source-chip"><i data-lucide="clock"></i> Updated 30s ago</span>
+                  <span class="source-chip"><i data-lucide="shield-check"></i> Guardrails active</span>
                 </div>
               </div>
             </div>
@@ -363,13 +363,13 @@
               <button class="prompt-chip" data-prompt="Which infrastructure investments would have the highest impact on citizen satisfaction?">⚡ Impact analysis</button>
             </div>
             <div class="chat-input-row">
-              <textarea id="chat-input" placeholder="Ask anything about Bengaluru's civic data…" rows="1"></textarea>
+              <textarea id="chat-input" placeholder="Ask anything about your city's civic data…" rows="1"></textarea>
               <button class="send-btn" id="send-btn" aria-label="Send message">
                 <i data-lucide="send"></i>
               </button>
             </div>
             <div class="chat-footer-note">
-              <i data-lucide="shield"></i> Responses grounded in live city data via RAG pipeline • Vertex AI Search
+              <i data-lucide="shield-check"></i> 8-layer AI Guardrails active • Gemini 2.0 Pro • Vertex AI Search RAG
             </div>
           </div>
         </div>
@@ -389,7 +389,7 @@
               <div class="context-item active">
                 <div class="ctx-icon transport"><i data-lucide="bus"></i></div>
                 <div class="ctx-info">
-                  <span class="ctx-name">BMTC Transit Data</span>
+                  <span class="ctx-name">Transit Data</span>
                   <span class="ctx-status">Live · 2.1k trips</span>
                 </div>
               </div>
@@ -403,7 +403,7 @@
               <div class="context-item">
                 <div class="ctx-icon utility"><i data-lucide="droplets"></i></div>
                 <div class="ctx-info">
-                  <span class="ctx-name">BWSSB Water Meters</span>
+                  <span class="ctx-name">Water Meters</span>
                   <span class="ctx-status">4h delay · 12k sensors</span>
                 </div>
               </div>
@@ -444,6 +444,101 @@
                 <span class="model-stat-label">Accuracy</span>
                 <span class="model-stat-val">94.3%</span>
               </div>
+            </div>
+          </div>
+
+          <!-- ── AI GUARDRAILS PANEL ── -->
+          <div class="glass-panel guardrail-panel" id="guardrail-panel">
+            <div class="guardrail-header">
+              <h3 class="context-title"><i data-lucide="shield-check"></i> AI Guardrails</h3>
+              <span class="guardrail-status-badge" id="guardrail-status-badge">ACTIVE</span>
+            </div>
+
+            <div class="guardrail-metrics">
+              <div class="gr-metric">
+                <span class="gr-metric-val green" id="gr-passed">0</span>
+                <span class="gr-metric-lbl">Passed</span>
+              </div>
+              <div class="gr-metric">
+                <span class="gr-metric-val amber" id="gr-flagged">0</span>
+                <span class="gr-metric-lbl">Flagged</span>
+              </div>
+              <div class="gr-metric">
+                <span class="gr-metric-val red" id="gr-blocked">0</span>
+                <span class="gr-metric-lbl">Blocked</span>
+              </div>
+            </div>
+
+            <div class="guardrail-rules" id="guardrail-rules">
+              <div class="gr-rule" id="gr-rule-topic">
+                <span class="gr-rule-dot green"></span>
+                <div class="gr-rule-info">
+                  <span class="gr-rule-name">Topic Filter</span>
+                  <span class="gr-rule-desc">Civic topics only</span>
+                </div>
+                <span class="gr-rule-badge pass" id="gr-badge-topic">PASS</span>
+              </div>
+              <div class="gr-rule" id="gr-rule-pii">
+                <span class="gr-rule-dot green"></span>
+                <div class="gr-rule-info">
+                  <span class="gr-rule-name">PII Detector</span>
+                  <span class="gr-rule-desc">No personal info</span>
+                </div>
+                <span class="gr-rule-badge pass" id="gr-badge-pii">PASS</span>
+              </div>
+              <div class="gr-rule" id="gr-rule-toxicity">
+                <span class="gr-rule-dot green"></span>
+                <div class="gr-rule-info">
+                  <span class="gr-rule-name">Toxicity Filter</span>
+                  <span class="gr-rule-desc">No harmful content</span>
+                </div>
+                <span class="gr-rule-badge pass" id="gr-badge-toxicity">PASS</span>
+              </div>
+              <div class="gr-rule" id="gr-rule-injection">
+                <span class="gr-rule-dot green"></span>
+                <div class="gr-rule-info">
+                  <span class="gr-rule-name">Prompt Injection</span>
+                  <span class="gr-rule-desc">No jailbreak attempts</span>
+                </div>
+                <span class="gr-rule-badge pass" id="gr-badge-injection">PASS</span>
+              </div>
+              <div class="gr-rule" id="gr-rule-rate">
+                <span class="gr-rule-dot green"></span>
+                <div class="gr-rule-info">
+                  <span class="gr-rule-name">Rate Limiter</span>
+                  <span class="gr-rule-desc" id="gr-rate-desc">0 / 10 per min</span>
+                </div>
+                <span class="gr-rule-badge pass" id="gr-badge-rate">PASS</span>
+              </div>
+              <div class="gr-rule" id="gr-rule-length">
+                <span class="gr-rule-dot green"></span>
+                <div class="gr-rule-info">
+                  <span class="gr-rule-name">Length Validator</span>
+                  <span class="gr-rule-desc">Max 500 characters</span>
+                </div>
+                <span class="gr-rule-badge pass" id="gr-badge-length">PASS</span>
+              </div>
+              <div class="gr-rule" id="gr-rule-confidence">
+                <span class="gr-rule-dot green"></span>
+                <div class="gr-rule-info">
+                  <span class="gr-rule-name">Confidence Gate</span>
+                  <span class="gr-rule-desc">Min 70% threshold</span>
+                </div>
+                <span class="gr-rule-badge pass" id="gr-badge-confidence">PASS</span>
+              </div>
+              <div class="gr-rule" id="gr-rule-bias">
+                <span class="gr-rule-dot green"></span>
+                <div class="gr-rule-info">
+                  <span class="gr-rule-name">Bias Detector</span>
+                  <span class="gr-rule-desc">Political neutrality</span>
+                </div>
+                <span class="gr-rule-badge pass" id="gr-badge-bias">PASS</span>
+              </div>
+            </div>
+
+            <div class="gr-last-eval" id="gr-last-eval" style="display:none">
+              <div class="gr-last-label">Last evaluated:</div>
+              <div class="gr-last-text" id="gr-last-text">—</div>
             </div>
           </div>
         </div>

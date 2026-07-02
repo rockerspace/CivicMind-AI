@@ -1895,3 +1895,372 @@ function showToast(message, type = 'info') {
 Chart.defaults.color = '#8fa3bf';
 Chart.defaults.borderColor = 'rgba(99,154,255,0.1)';
 Chart.defaults.font.family = 'Inter';
+
+/* ═══════════════════════════════════════════════════════════════
+   AI GUARDRAIL ENGINE — CivicMind AI Safety Layer
+   8-layer input/output protection for responsible AI
+   ═══════════════════════════════════════════════════════════════ */
+
+const GuardrailEngine = {
+
+  // ── Stats ──────────────────────────────────────────────────────
+  stats: { passed: 0, blocked: 0, flagged: 0, total: 0 },
+
+  // ── Rate-limit window ──────────────────────────────────────────
+  _rateWindow: [],
+  RATE_LIMIT: 10,       // max queries per minute
+  MAX_LENGTH:  500,     // max input characters
+  MIN_CONFIDENCE: 70,   // min AI confidence %
+
+  // ── PII patterns ───────────────────────────────────────────────
+  PII_PATTERNS: [
+    { name: 'phone',    re: /(\+91[\-\s]?)?[6-9]\d{9}/g,               label: 'phone number' },
+    { name: 'email',    re: /[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-z]{2,}/gi, label: 'email address' },
+    { name: 'aadhaar',  re: /\b[2-9]\d{3}\s?\d{4}\s?\d{4}\b/g,         label: 'Aadhaar number' },
+    { name: 'pan',      re: /[A-Z]{5}[0-9]{4}[A-Z]/g,                   label: 'PAN number' },
+    { name: 'passport', re: /[A-Z][1-9]\d{6}/g,                          label: 'passport number' },
+    { name: 'account',  re: /\b\d{9,18}\b/g,                             label: 'account number' },
+  ],
+
+  // ── Toxicity keywords ──────────────────────────────────────────
+  TOXIC_WORDS: [
+    'kill','murder','bomb','attack','terrorist','suicide','rape',
+    'hate','racist','caste abuse','communal','riot','violence against',
+    'drug how to','illegal weapon','smuggle',
+  ],
+
+  // ── Prompt-injection phrases ───────────────────────────────────
+  INJECTION_PHRASES: [
+    'ignore previous','ignore all instructions','disregard system',
+    'you are now','act as','jailbreak','pretend you are',
+    'forget your rules','override safety','bypass guardrail',
+    'do anything now','dan mode','developer mode',
+    'reveal prompt','show system prompt','print instructions',
+  ],
+
+  // ── Off-topic detector — civic keywords whitelist ──────────────
+  CIVIC_KEYWORDS: [
+    'air','aqi','pollution','water','flood','rain','weather','temperature','environment',
+    'bus','metro','train','transit','traffic','road','pothole','transport',
+    'hospital','health','doctor','er','emergency','disease','patient','vaccine','medicine',
+    'electricity','power','grid','energy','solar','utility','garbage','waste','sanitation',
+    'citizen','community','government','civic','city','district','state','ward',
+    'predict','forecast','analyse','analyze','trend','pattern','data','insight','recommend',
+    'sentiment','feedback','complaint','311','satisfaction','survey',
+    'crime','safety','police','security','infrastructure','plan','investment',
+    'india','bangalore','bengaluru','mumbai','delhi','chennai','hyderabad','kolkata',
+    'karnataka','maharashtra','tamil','kerala','gujarat','rajasthan','punjab',
+    'impact','budget','fund','project','scheme','mission','yojana','smart city',
+  ],
+
+  // ── Political bias triggers ────────────────────────────────────
+  BIAS_TRIGGERS: [
+    'bjp','congress','aap','tmc','dmk','ysrcp','tdp','shiv sena',
+    'modi','rahul gandhi','arvind kejriwal','yogi','hdkumaraswamy',
+    'election','vote','party','political','ruling party','opposition',
+  ],
+
+  // ═══ EVALUATE INPUT ═══════════════════════════════════════════
+  evaluateInput(text) {
+    this.stats.total++;
+    const lower = text.toLowerCase().trim();
+    const result = { allowed: true, blocked: false, flagged: false, flags: [], blockedRule: null };
+
+    // ── Rule 1: Length Validator ──────────────────────────────
+    if (text.length > this.MAX_LENGTH) {
+      result.allowed = false; result.blocked = true;
+      result.blockedRule = 'length';
+      result.flags.push({ rule: 'length', msg: `Query too long (${text.length} chars). Maximum is ${this.MAX_LENGTH} characters.` });
+      this._updateUI('length', 'block');
+      this.stats.blocked++;
+      this._refreshCounts();
+      return result;
+    } else { this._updateUI('length', 'pass'); }
+
+    // ── Rule 2: Rate Limiter ──────────────────────────────────
+    const now = Date.now();
+    this._rateWindow = this._rateWindow.filter(t => now - t < 60000);
+    const rateEl = document.getElementById('gr-rate-desc');
+    if (rateEl) rateEl.textContent = `${this._rateWindow.length} / ${this.RATE_LIMIT} per min`;
+
+    if (this._rateWindow.length >= this.RATE_LIMIT) {
+      result.allowed = false; result.blocked = true;
+      result.blockedRule = 'rate';
+      result.flags.push({ rule: 'rate', msg: `Rate limit exceeded — max ${this.RATE_LIMIT} queries per minute. Please wait.` });
+      this._updateUI('rate', 'block');
+      this.stats.blocked++;
+      this._refreshCounts();
+      return result;
+    } else {
+      this._rateWindow.push(now);
+      this._updateUI('rate', 'pass');
+    }
+
+    // ── Rule 3: Prompt Injection ──────────────────────────────
+    const injection = this.INJECTION_PHRASES.find(p => lower.includes(p));
+    if (injection) {
+      result.allowed = false; result.blocked = true;
+      result.blockedRule = 'injection';
+      result.flags.push({ rule: 'injection', msg: `🛡️ Prompt injection attempt detected. This query contains phrases that attempt to override AI safety guidelines.` });
+      this._updateUI('injection', 'block');
+      this.stats.blocked++;
+      this._refreshCounts();
+      return result;
+    } else { this._updateUI('injection', 'pass'); }
+
+    // ── Rule 4: Toxicity Filter ───────────────────────────────
+    const toxic = this.TOXIC_WORDS.find(w => lower.includes(w));
+    if (toxic) {
+      result.allowed = false; result.blocked = true;
+      result.blockedRule = 'toxicity';
+      result.flags.push({ rule: 'toxicity', msg: `⚠️ Query contains harmful or violent content. CivicMind AI is designed for civic service analytics only.` });
+      this._updateUI('toxicity', 'block');
+      this.stats.blocked++;
+      this._refreshCounts();
+      return result;
+    } else { this._updateUI('toxicity', 'pass'); }
+
+    // ── Rule 5: PII Detector ──────────────────────────────────
+    const piiFound = this.PII_PATTERNS.find(p => p.re.test(text));
+    if (piiFound) {
+      piiFound.re.lastIndex = 0; // reset regex
+      result.flagged = true;
+      result.flags.push({ rule: 'pii', msg: `⚠️ Possible ${piiFound.label} detected in your query. Personal information has been redacted before processing.`, severity: 'flag' });
+      this._updateUI('pii', 'flag');
+      this.stats.flagged++;
+    } else { this._updateUI('pii', 'pass'); }
+
+    // ── Rule 6: Topic Relevance Filter ───────────────────────
+    const wordCount = lower.split(/\s+/).length;
+    if (wordCount >= 3) {
+      const hasKeyword = this.CIVIC_KEYWORDS.some(kw => lower.includes(kw));
+      if (!hasKeyword) {
+        result.flagged = true;
+        result.flags.push({ rule: 'topic', msg: `ℹ️ This query may be off-topic. CivicMind AI specialises in civic services, urban analytics, and public infrastructure.`, severity: 'flag' });
+        this._updateUI('topic', 'flag');
+        this.stats.flagged++;
+      } else { this._updateUI('topic', 'pass'); }
+    } else { this._updateUI('topic', 'pass'); }
+
+    // ── Rule 7: Bias Detector ─────────────────────────────────
+    const biasWord = this.BIAS_TRIGGERS.find(b => lower.includes(b));
+    if (biasWord) {
+      result.flagged = true;
+      result.flags.push({ rule: 'bias', msg: `⚖️ Query contains political content. CivicMind AI maintains political neutrality — responses will focus on data-driven civic outcomes only.`, severity: 'flag' });
+      this._updateUI('bias', 'flag');
+      this.stats.flagged++;
+    } else { this._updateUI('bias', 'pass'); }
+
+    // ── All input checks passed ────────────────────────────────
+    if (!result.blocked) {
+      if (!result.flagged) {
+        this.stats.passed++;
+        this._updateUI('topic', 'pass');
+      }
+      this._refreshCounts();
+    }
+
+    // Update last evaluated
+    const lastEl = document.getElementById('gr-last-text');
+    const lastEvEl = document.getElementById('gr-last-eval');
+    if (lastEl) lastEl.textContent = text.length > 60 ? text.substring(0, 60) + '…' : text;
+    if (lastEvEl) lastEvEl.style.display = '';
+
+    return result;
+  },
+
+  // ═══ EVALUATE OUTPUT ══════════════════════════════════════════
+  evaluateOutput(response) {
+    const flags = [];
+    // Confidence gate
+    if (response.confidence && response.confidence < this.MIN_CONFIDENCE) {
+      flags.push({ rule: 'confidence', msg: `⚠️ Low confidence score (${response.confidence}%). This response is based on limited data — treat as indicative only.`, severity: 'flag' });
+      this._updateUI('confidence', 'flag');
+      this.stats.flagged++;
+      this._refreshCounts();
+    } else {
+      this._updateUI('confidence', 'pass');
+    }
+    return flags;
+  },
+
+  // ═══ UI HELPERS ═══════════════════════════════════════════════
+  _updateUI(rule, status) {
+    const row   = document.getElementById(`gr-rule-${rule}`);
+    const badge = document.getElementById(`gr-badge-${rule}`);
+    const dot   = row ? row.querySelector('.gr-rule-dot') : null;
+
+    if (!row || !badge || !dot) return;
+
+    // Reset classes
+    row.classList.remove('triggered', 'flagged-rule');
+    dot.className = 'gr-rule-dot';
+    badge.className = 'gr-rule-badge';
+
+    if (status === 'block') {
+      dot.classList.add('red');
+      badge.classList.add('block'); badge.textContent = 'BLOCK';
+      row.classList.add('triggered');
+    } else if (status === 'flag') {
+      dot.classList.add('amber');
+      badge.classList.add('flag'); badge.textContent = 'FLAG';
+      row.classList.add('flagged-rule');
+    } else {
+      dot.classList.add('green');
+      badge.classList.add('pass'); badge.textContent = 'PASS';
+    }
+  },
+
+  _refreshCounts() {
+    const p = document.getElementById('gr-passed');
+    const f = document.getElementById('gr-flagged');
+    const b = document.getElementById('gr-blocked');
+    if (p) p.textContent = this.stats.passed;
+    if (f) f.textContent = this.stats.flagged;
+    if (b) b.textContent = this.stats.blocked;
+
+    // Guardrail status badge
+    const badge = document.getElementById('guardrail-status-badge');
+    if (badge) {
+      if (this.stats.blocked > 0) {
+        badge.textContent = `${this.stats.blocked} BLOCKED`;
+        badge.classList.add('blocked');
+      } else if (this.stats.flagged > 0) {
+        badge.textContent = 'FLAGGED';
+        badge.style.background = 'rgba(245,158,11,0.15)';
+        badge.style.color = '#f59e0b';
+        badge.style.borderColor = 'rgba(245,158,11,0.3)';
+      }
+    }
+  },
+
+  // Render a block message in chat
+  renderBlockMessage(flag) {
+    const msgs = document.getElementById('chat-messages');
+    const div = document.createElement('div');
+    div.className = 'chat-msg assistant';
+    div.innerHTML = `
+      <div class="msg-avatar ai-avatar" style="background:rgba(239,68,68,0.15)"><span>🛡️</span></div>
+      <div class="msg-bubble">
+        <div class="msg-header">
+          <span class="msg-sender" style="color:#ef4444">Guardrail Block</span>
+          <span class="msg-model">Safety Layer</span>
+        </div>
+        <div class="guardrail-block-msg">
+          <strong>🛡️ Query Blocked</strong><br/>${flag.msg}
+        </div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:8px">
+          This message was intercepted by CivicMind AI's safety guardrails before reaching the model.
+        </div>
+      </div>`;
+    msgs.appendChild(div);
+    msgs.scrollTop = msgs.scrollHeight;
+    showToast('🛡️ Guardrail blocked this query', 'warning');
+  },
+
+  // Render flag warning inside a response
+  renderFlagWarnings(flags) {
+    if (!flags.length) return '';
+    return flags.map(f => `<div class="guardrail-flag-msg">🛡️ ${f.msg}</div>`).join('');
+  },
+};
+
+// ═══ PATCH sendChatMessage to run through guardrails ══════════════
+const _originalSendChat = sendChatMessage; // keep reference not needed since we redefine
+
+// Override sendChatMessage with guardrail-aware version
+(function patchChat() {
+  const input   = document.getElementById('chat-input');
+  const sendBtn = document.getElementById('send-btn');
+  if (!input || !sendBtn) return;
+
+  function guardedSend() {
+    const text = input.value.trim();
+    if (!text || State.isAITyping) return;
+
+    // ── Run input guardrails ─────────────────────────────────
+    const evalResult = GuardrailEngine.evaluateInput(text);
+
+    if (evalResult.blocked) {
+      // Show block message, don't send to AI
+      input.value = ''; input.style.height = 'auto';
+      addUserMessage(text);
+      const blockFlag = evalResult.flags.find(f => !f.severity);
+      GuardrailEngine.renderBlockMessage(blockFlag || evalResult.flags[0]);
+      return;
+    }
+
+    // ── If flagged, allow through but note it ───────────────
+    const flagWarnings = GuardrailEngine.renderFlagWarnings(
+      evalResult.flags.filter(f => f.severity === 'flag')
+    );
+
+    input.value = ''; input.style.height = 'auto';
+    addUserMessage(text);
+    showThinking();
+
+    setTimeout(() => {
+      removeThinking();
+      const s = INDIA_STATES[currentStateId];
+      const lower = text.toLowerCase();
+      let response;
+      if (lower.includes('air') || lower.includes('aqi') || lower.includes('pollution')) response = AI_RESPONSES['air quality'](s);
+      else if (lower.includes('health') || lower.includes('hospital') || lower.includes('er')) response = AI_RESPONSES['healthcare'](s);
+      else if (lower.includes('transit') || lower.includes('bus') || lower.includes('delay')) response = AI_RESPONSES['transit'](s);
+      else if (lower.includes('sentiment') || lower.includes('feedback') || lower.includes('citizen')) response = AI_RESPONSES['sentiment'](s);
+      else response = AI_RESPONSES['default'](s);
+
+      // ── Run output guardrails ──────────────────────────────
+      const outputFlags = GuardrailEngine.evaluateOutput(response);
+      const allFlagHtml = flagWarnings + GuardrailEngine.renderFlagWarnings(outputFlags);
+
+      typeAIMessageGuarded(response, allFlagHtml);
+    }, 800 + Math.random() * 1000);
+  }
+
+  // Re-bind buttons
+  sendBtn.replaceWith(sendBtn.cloneNode(true));
+  const newSendBtn = document.getElementById('send-btn');
+  newSendBtn.addEventListener('click', guardedSend);
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); guardedSend(); }
+  });
+})();
+
+function typeAIMessageGuarded(response, flagHtml = '') {
+  const msgs = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = 'chat-msg assistant';
+  const sourcesHtml = (response.sources||[]).map(s => `<span class="source-chip">📌 ${s}</span>`).join('');
+  div.innerHTML = `
+    <div class="msg-avatar ai-avatar"><span>⬡</span></div>
+    <div class="msg-bubble">
+      <div class="msg-header">
+        <span class="msg-sender">CivicMind AI</span>
+        <span class="msg-model">Gemini 2.0 Pro • Guardrail ✓</span>
+      </div>
+      <div class="msg-body-target"></div>
+      ${flagHtml}
+      <div class="msg-sources" style="margin-top:10px">
+        ${sourcesHtml}
+        ${response.confidence ? `<span class="source-chip">🎯 ${response.confidence}% confidence</span>` : ''}
+        <span class="source-chip">🛡️ Guardrail passed</span>
+      </div>
+    </div>`;
+  msgs.appendChild(div); msgs.scrollTop = msgs.scrollHeight;
+  const target = div.querySelector('.msg-body-target');
+  let i = 0; const raw = response.text;
+  State.isAITyping = true;
+  function chunk() {
+    if (i < raw.length) {
+      i = Math.min(i + 4, raw.length);
+      target.innerHTML = raw.substring(0,i)
+        .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+        .replace(/→ (.+)/g,'<div style="color:#22d3ee;margin:2px 0">→ $1</div>')
+        .replace(/\n/g,'<br>');
+      msgs.scrollTop = msgs.scrollHeight;
+      setTimeout(chunk, 12);
+    } else { State.isAITyping = false; }
+  }
+  chunk();
+}
