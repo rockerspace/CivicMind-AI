@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CivicMind AI — Decision Intelligence Platform</title>
+  <meta name="description" content="AI-powered Decision Intelligence Platform helping citizens, communities, and city stakeholders analyze data, predict outcomes, and make better decisions for urban well-being." />
+  <meta name="keywords" content="civic AI, smart city, decision intelligence, public services, community analytics, urban data" />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════
+     APP SHELL
+═══════════════════════════════════════════════ -->
+<div id="app">
+
+  <!-- SIDEBAR -->
+  <aside id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon">
+        <span class="brand-glyph">⬡</span>
+      </div>
+      <div class="brand-text">
+        <span class="brand-name">CivicMind</span>
+        <span class="brand-sub">AI Platform</span>
+      </div>
+    </div>
+
+    <div class="city-selector">
+      <div class="city-dot"></div>
+      <span id="city-name">Bengaluru, Karnataka</span>
+      <i data-lucide="chevron-down" class="city-chevron"></i>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Platform</div>
+      <button class="nav-item active" data-module="dashboard" id="nav-dashboard">
+        <i data-lucide="layout-dashboard"></i>
+        <span>Overview</span>
+        <div class="nav-indicator"></div>
+      </button>
+      <button class="nav-item" data-module="ai-chat" id="nav-ai-chat">
+        <i data-lucide="message-square-dot"></i>
+        <span>AI Assistant</span>
+        <span class="nav-badge">Live</span>
+      </button>
+      <button class="nav-item" data-module="analytics" id="nav-analytics">
+        <i data-lucide="trending-up"></i>
+        <span>Predictive Analytics</span>
+      </button>
+      <button class="nav-item" data-module="insights" id="nav-insights">
+        <i data-lucide="brain"></i>
+        <span>Community Insights</span>
+      </button>
+      <button class="nav-item" data-module="advisor" id="nav-advisor">
+        <i data-lucide="zap"></i>
+        <span>Decision Advisor</span>
+        <span class="nav-badge alert">3</span>
+      </button>
+
+      <div class="nav-section-label">Infrastructure</div>
+      <button class="nav-item" data-module="datasources" id="nav-datasources">
+        <i data-lucide="database"></i>
+        <span>Data Sources</span>
+      </button>
+      <button class="nav-item" data-module="reports" id="nav-reports">
+        <i data-lucide="file-bar-chart"></i>
+        <span>Reports & Alerts</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="sidebar-status">
+        <div class="status-dot pulse"></div>
+        <span>12 streams live</span>
+      </div>
+      <div class="sidebar-user">
+        <div class="user-avatar">SK</div>
+        <div class="user-info">
+          <span class="user-name">Suresh Kumar</span>
+          <span class="user-role">City Analyst</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main id="main-content">
+
+    <!-- TOP BAR -->
+    <header id="topbar">
+      <div class="topbar-left">
+        <button id="sidebar-toggle" aria-label="Toggle sidebar">
+          <i data-lucide="menu"></i>
+        </button>
+        <div class="breadcrumb">
+          <span id="breadcrumb-text">Overview Dashboard</span>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="topbar-time" id="live-time"></div>
+        <div class="domain-pills">
+          <button class="domain-pill active" data-domain="all">All</button>
+          <button class="domain-pill" data-domain="transport">Transit</button>
+          <button class="domain-pill" data-domain="environment">Env</button>
+          <button class="domain-pill" data-domain="health">Health</button>
+          <button class="domain-pill" data-domain="utilities">Utility</button>
+        </div>
+        <button class="topbar-btn" id="notification-btn" aria-label="Notifications">
+          <i data-lucide="bell"></i>
+          <span class="notif-count" id="notif-count">3</span>
+        </button>
+        <button class="topbar-btn" aria-label="Settings">
+          <i data-lucide="settings"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- ANOMALY BANNER -->
+    <div class="anomaly-banner" id="anomaly-banner">
+      <div class="anomaly-icon"><i data-lucide="alert-triangle"></i></div>
+      <div class="anomaly-text">
+        <strong>Anomaly Detected:</strong> <span id="anomaly-message">Air quality index spiked 42% above baseline in Whitefield district — automated alert dispatched.</span>
+      </div>
+      <button class="anomaly-action" id="anomaly-action-btn">Investigate →</button>
+      <button class="anomaly-close" id="anomaly-close-btn" aria-label="Close alert"><i data-lucide="x"></i></button>
+    </div>
+
+    <!-- ═══════════════════ MODULE: DASHBOARD ═══════════════════ -->
+    <section class="module active" id="module-dashboard">
+      <div class="module-header">
+        <div>
+          <h1 class="module-title">City Intelligence Dashboard</h1>
+          <p class="module-subtitle">Real-time overview of Bengaluru's civic health across all domains</p>
+        </div>
+        <div class="module-actions">
+          <button class="btn btn-ghost"><i data-lucide="refresh-cw"></i> Refresh</button>
+          <button class="btn btn-primary"><i data-lucide="download"></i> Export</button>
+        </div>
+      </div>
+
+      <!-- KPI CARDS -->
+      <div class="kpi-grid" id="kpi-grid">
+        <div class="kpi-card" data-domain="environment" id="kpi-aqi">
+          <div class="kpi-icon env"><i data-lucide="wind"></i></div>
+          <div class="kpi-content">
+            <div class="kpi-label">Air Quality Index</div>
+            <div class="kpi-value" id="kpi-aqi-val">142</div>
+            <div class="kpi-meta">
+              <span class="kpi-badge danger">Unhealthy</span>
+              <span class="kpi-delta negative">↑ 18%</span>
+            </div>
+          </div>
+          <div class="kpi-spark"><canvas id="spark-aqi" width="80" height="32"></canvas></div>
+        </div>
+
+        <div class="kpi-card" data-domain="transport" id="kpi-transit">
+          <div class="kpi-icon transport"><i data-lucide="bus"></i></div>
+          <div class="kpi-content">
+            <div class="kpi-label">Transit On-Time %</div>
+            <div class="kpi-value" id="kpi-transit-val">73%</div>
+            <div class="kpi-meta">
+              <span class="kpi-badge warning">Below Target</span>
+              <span class="kpi-delta negative">↓ 5%</span>
+            </div>
+          </div>
+          <div class="kpi-spark"><canvas id="spark-transit" width="80" height="32"></canvas></div>
+        </div>
+
+        <div class="kpi-card" data-domain="health" id="kpi-er">
+          <div class="kpi-icon health"><i data-lucide="heart-pulse"></i></div>
+          <div class="kpi-content">
+            <div class="kpi-label">Avg ER Wait Time</div>
+            <div class="kpi-value" id="kpi-er-val">38<span class="kpi-unit">min</span></div>
+            <div class="kpi-meta">
+              <span class="kpi-badge warning">Moderate</span>
+              <span class="kpi-delta positive">↓ 12%</span>
+            </div>
+          </div>
+          <div class="kpi-spark"><canvas id="spark-er" width="80" height="32"></canvas></div>
+        </div>
+
+        <div class="kpi-card" data-domain="utilities" id="kpi-water">
+          <div class="kpi-icon utility"><i data-lucide="droplets"></i></div>
+          <div class="kpi-content">
+            <div class="kpi-label">Water Usage</div>
+            <div class="kpi-value" id="kpi-water-val">84<span class="kpi-unit">%</span></div>
+            <div class="kpi-meta">
+              <span class="kpi-badge good">Normal</span>
+              <span class="kpi-delta positive">↓ 3%</span>
+            </div>
+          </div>
+          <div class="kpi-spark"><canvas id="spark-water" width="80" height="32"></canvas></div>
+        </div>
+
+        <div class="kpi-card" id="kpi-satisfaction">
+          <div class="kpi-icon community"><i data-lucide="smile"></i></div>
+          <div class="kpi-content">
+            <div class="kpi-label">Citizen Satisfaction</div>
+            <div class="kpi-value" id="kpi-sat-val">67%</div>
+            <div class="kpi-meta">
+              <span class="kpi-badge warning">Moderate</span>
+              <span class="kpi-delta positive">↑ 2%</span>
+            </div>
+          </div>
+          <div class="kpi-spark"><canvas id="spark-sat" width="80" height="32"></canvas></div>
+        </div>
+
+        <div class="kpi-card" id="kpi-energy">
+          <div class="kpi-icon utility"><i data-lucide="zap"></i></div>
+          <div class="kpi-content">
+            <div class="kpi-label">Energy Demand</div>
+            <div class="kpi-value" id="kpi-energy-val">2.4<span class="kpi-unit">GW</span></div>
+            <div class="kpi-meta">
+              <span class="kpi-badge danger">Peak Load</span>
+              <span class="kpi-delta negative">↑ 22%</span>
+            </div>
+          </div>
+          <div class="kpi-spark"><canvas id="spark-energy" width="80" height="32"></canvas></div>
+        </div>
+
+        <div class="kpi-card" id="kpi-311">
+          <div class="kpi-icon community"><i data-lucide="phone-call"></i></div>
+          <div class="kpi-content">
+            <div class="kpi-label">311 Call Volume</div>
+            <div class="kpi-value" id="kpi-311-val">1,847</div>
+            <div class="kpi-meta">
+              <span class="kpi-badge good">Normal</span>
+              <span class="kpi-delta negative">↑ 8%</span>
+            </div>
+          </div>
+          <div class="kpi-spark"><canvas id="spark-311" width="80" height="32"></canvas></div>
+        </div>
+
+        <div class="kpi-card" id="kpi-crime">
+          <div class="kpi-icon community"><i data-lucide="shield-check"></i></div>
+          <div class="kpi-content">
+            <div class="kpi-label">Safety Index</div>
+            <div class="kpi-value" id="kpi-crime-val">72</div>
+            <div class="kpi-meta">
+              <span class="kpi-badge good">Good</span>
+              <span class="kpi-delta positive">↑ 4%</span>
+            </div>
+          </div>
+          <div class="kpi-spark"><canvas id="spark-crime" width="80" height="32"></canvas></div>
+        </div>
+      </div>
+
+      <!-- BOTTOM SECTION: FEED + MAP + ANOMALIES -->
+      <div class="dashboard-bottom">
+
+        <!-- DISTRICT MAP -->
+        <div class="glass-panel district-panel">
+          <div class="panel-header">
+            <h2 class="panel-title"><i data-lucide="map-pin"></i> District Heat Map</h2>
+            <div class="panel-legend">
+              <span class="legend-item"><span class="legend-dot green"></span>Normal</span>
+              <span class="legend-item"><span class="legend-dot amber"></span>Moderate</span>
+              <span class="legend-item"><span class="legend-dot red"></span>Critical</span>
+            </div>
+          </div>
+          <div class="district-grid" id="district-grid">
+            <!-- Populated by JS -->
+          </div>
+          <div class="map-footer">
+            <span class="map-caption">Bengaluru — 8 administrative zones • Updated 30s ago</span>
+          </div>
+        </div>
+
+        <!-- LIVE FEED -->
+        <div class="glass-panel feed-panel">
+          <div class="panel-header">
+            <h2 class="panel-title"><i data-lucide="activity"></i> Live Event Feed</h2>
+            <div class="feed-status"><div class="pulse-dot"></div> Live</div>
+          </div>
+          <div class="feed-list" id="live-feed">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- AI SUMMARY -->
+        <div class="glass-panel ai-summary-panel">
+          <div class="panel-header">
+            <h2 class="panel-title"><i data-lucide="sparkles"></i> AI Daily Briefing</h2>
+            <span class="ai-label">Gemini</span>
+          </div>
+          <div class="ai-briefing-text" id="ai-briefing">
+            <div class="briefing-typing"></div>
+          </div>
+          <div class="briefing-actions">
+            <button class="btn btn-ghost btn-sm" onclick="switchModule('ai-chat')"><i data-lucide="message-circle"></i> Ask Follow-up</button>
+            <button class="btn btn-ghost btn-sm"><i data-lucide="share-2"></i> Share</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════ MODULE: AI CHAT ═══════════════════ -->
+    <section class="module" id="module-ai-chat">
+      <div class="module-header">
+        <div>
+          <h1 class="module-title">AI Assistant</h1>
+          <p class="module-subtitle">Conversational analytics powered by Gemini + RAG • Ask anything about your city</p>
+        </div>
+        <div class="module-actions">
+          <button class="btn btn-ghost" id="clear-chat-btn"><i data-lucide="trash-2"></i> Clear</button>
+          <button class="btn btn-primary" id="export-chat-btn"><i data-lucide="download"></i> Export</button>
+        </div>
+      </div>
+
+      <div class="chat-layout">
+        <!-- CHAT WINDOW -->
+        <div class="chat-container glass-panel">
+          <div class="chat-messages" id="chat-messages">
+            <!-- Welcome message -->
+            <div class="chat-msg assistant">
+              <div class="msg-avatar ai-avatar"><span>⬡</span></div>
+              <div class="msg-bubble">
+                <div class="msg-header">
+                  <span class="msg-sender">CivicMind AI</span>
+                  <span class="msg-model">Gemini 2.0 Pro</span>
+                </div>
+                <p>Hello! I'm your AI city analyst powered by Gemini and connected to live data streams across Bengaluru. I can help you:</p>
+                <ul class="msg-list">
+                  <li>Analyze patterns across transportation, environment, health, and utilities</li>
+                  <li>Predict outcomes and forecast city metrics</li>
+                  <li>Identify anomalies and their root causes</li>
+                  <li>Generate recommendations and action plans</li>
+                  <li>Summarize citizen feedback and sentiment</li>
+                </ul>
+                <p>What would you like to explore today?</p>
+                <div class="msg-sources">
+                  <span class="source-chip"><i data-lucide="database"></i> 12 live sources</span>
+                  <span class="source-chip"><i data-lucide="clock"></i> Updated 30s ago</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- INPUT -->
+          <div class="chat-input-area">
+            <div class="suggested-prompts" id="suggested-prompts">
+              <button class="prompt-chip" data-prompt="Which district has the worst air quality right now and what are the likely causes?">🌿 Air quality by district</button>
+              <button class="prompt-chip" data-prompt="Predict healthcare demand for the next 7 days and identify high-risk zones.">🏥 Healthcare forecast</button>
+              <button class="prompt-chip" data-prompt="What are the top 3 causes of transit delays this week and how can we fix them?">🚌 Transit delay analysis</button>
+              <button class="prompt-chip" data-prompt="Summarize citizen feedback sentiment from last 30 days and surface key complaints.">💬 Citizen sentiment</button>
+              <button class="prompt-chip" data-prompt="Which infrastructure investments would have the highest impact on citizen satisfaction?">⚡ Impact analysis</button>
+            </div>
+            <div class="chat-input-row">
+              <textarea id="chat-input" placeholder="Ask anything about Bengaluru's civic data…" rows="1"></textarea>
+              <button class="send-btn" id="send-btn" aria-label="Send message">
+                <i data-lucide="send"></i>
+              </button>
+            </div>
+            <div class="chat-footer-note">
+              <i data-lucide="shield"></i> Responses grounded in live city data via RAG pipeline • Vertex AI Search
+            </div>
+          </div>
+        </div>
+
+        <!-- SIDEBAR: CONTEXT PANEL -->
+        <div class="chat-sidebar">
+          <div class="glass-panel context-panel">
+            <h3 class="context-title"><i data-lucide="link"></i> Active Context</h3>
+            <div class="context-list">
+              <div class="context-item active">
+                <div class="ctx-icon env"><i data-lucide="wind"></i></div>
+                <div class="ctx-info">
+                  <span class="ctx-name">Air Quality Feed</span>
+                  <span class="ctx-status">Live · 847 readings</span>
+                </div>
+              </div>
+              <div class="context-item active">
+                <div class="ctx-icon transport"><i data-lucide="bus"></i></div>
+                <div class="ctx-info">
+                  <span class="ctx-name">BMTC Transit Data</span>
+                  <span class="ctx-status">Live · 2.1k trips</span>
+                </div>
+              </div>
+              <div class="context-item active">
+                <div class="ctx-icon health"><i data-lucide="heart-pulse"></i></div>
+                <div class="ctx-info">
+                  <span class="ctx-name">Hospital Telemetry</span>
+                  <span class="ctx-status">Live · 38 facilities</span>
+                </div>
+              </div>
+              <div class="context-item">
+                <div class="ctx-icon utility"><i data-lucide="droplets"></i></div>
+                <div class="ctx-info">
+                  <span class="ctx-name">BWSSB Water Meters</span>
+                  <span class="ctx-status">4h delay · 12k sensors</span>
+                </div>
+              </div>
+              <div class="context-item">
+                <div class="ctx-icon community"><i data-lucide="message-circle"></i></div>
+                <div class="ctx-info">
+                  <span class="ctx-name">311 Call Logs</span>
+                  <span class="ctx-status">Batch · 30-day window</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-panel model-panel">
+            <h3 class="context-title"><i data-lucide="cpu"></i> Model Info</h3>
+            <div class="model-info-grid">
+              <div class="model-stat">
+                <span class="model-stat-label">Model</span>
+                <span class="model-stat-val">Gemini 2.0 Pro</span>
+              </div>
+              <div class="model-stat">
+                <span class="model-stat-label">Retrieval</span>
+                <span class="model-stat-val">Vertex AI Search</span>
+              </div>
+              <div class="model-stat">
+                <span class="model-stat-label">Context</span>
+                <span class="model-stat-val">1M tokens</span>
+              </div>
+              <div class="model-stat">
+                <span class="model-stat-label">Grounding</span>
+                <span class="model-stat-val">Live RAG</span>
+              </div>
+              <div class="model-stat">
+                <span class="model-stat-label">Latency</span>
+                <span class="model-stat-val" id="ai-latency">1.2s avg</span>
+              </div>
+              <div class="model-stat">
+                <span class="model-stat-label">Accuracy</span>
+                <span class="model-stat-val">94.3%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════ MODULE: PREDICTIVE ANALYTICS ═══════════════════ -->
+    <section class="module" id="module-analytics">
+      <div class="module-header">
+        <div>
+          <h1 class="module-title">Predictive Analytics</h1>
+          <p class="module-subtitle">AI-powered forecasting across all civic domains • Powered by Vertex AI AutoML</p>
+        </div>
+        <div class="module-actions">
+          <div class="horizon-toggle">
+            <button class="horizon-btn active" data-horizon="7">7 Days</button>
+            <button class="horizon-btn" data-horizon="30">30 Days</button>
+            <button class="horizon-btn" data-horizon="90">90 Days</button>
+          </div>
+          <button class="btn btn-primary"><i data-lucide="download"></i> Export</button>
+        </div>
+      </div>
+
+      <!-- DOMAIN TABS -->
+      <div class="domain-tabs">
+        <button class="domain-tab active" data-chart-domain="transport"><i data-lucide="bus"></i> Transportation</button>
+        <button class="domain-tab" data-chart-domain="environment"><i data-lucide="leaf"></i> Environment</button>
+        <button class="domain-tab" data-chart-domain="health"><i data-lucide="heart-pulse"></i> Healthcare</button>
+        <button class="domain-tab" data-chart-domain="utilities"><i data-lucide="zap"></i> Utilities</button>
+      </div>
+
+      <!-- CHART PANELS -->
+      <div class="analytics-grid">
+        <div class="glass-panel chart-main-panel">
+          <div class="chart-header">
+            <div>
+              <h2 class="chart-title" id="main-chart-title">Transit Ridership Forecast</h2>
+              <p class="chart-subtitle" id="main-chart-subtitle">Predicted daily ridership with 95% confidence bands</p>
+            </div>
+            <div class="chart-controls">
+              <button class="chart-ctrl-btn active" data-chart-type="line">Line</button>
+              <button class="chart-ctrl-btn" data-chart-type="bar">Bar</button>
+            </div>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="main-forecast-chart"></canvas>
+          </div>
+        </div>
+
+        <div class="analytics-side">
+          <div class="glass-panel model-meta-panel">
+            <h3 class="panel-title"><i data-lucide="brain-circuit"></i> Model Metadata</h3>
+            <div class="meta-list" id="model-meta">
+              <div class="meta-row">
+                <span class="meta-key">Algorithm</span>
+                <span class="meta-val">TimesFM + XGBoost Ensemble</span>
+              </div>
+              <div class="meta-row">
+                <span class="meta-key">Accuracy (MAPE)</span>
+                <span class="meta-val good">4.2%</span>
+              </div>
+              <div class="meta-row">
+                <span class="meta-key">Last Trained</span>
+                <span class="meta-val">2 hours ago</span>
+              </div>
+              <div class="meta-row">
+                <span class="meta-key">Training Data</span>
+                <span class="meta-val">3 years · 1.2M rows</span>
+              </div>
+              <div class="meta-row">
+                <span class="meta-key">Features Used</span>
+                <span class="meta-val">18 signals</span>
+              </div>
+              <div class="meta-row">
+                <span class="meta-key">Deployment</span>
+                <span class="meta-val">Cloud Run · Vertex AI</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-panel anomaly-forecast-panel">
+            <h3 class="panel-title"><i data-lucide="alert-circle"></i> Predicted Anomalies</h3>
+            <div class="anomaly-list" id="predicted-anomalies">
+              <div class="anomaly-card high">
+                <div class="anom-dot"></div>
+                <div class="anom-content">
+                  <div class="anom-title">Peak Congestion</div>
+                  <div class="anom-detail">Expected Fri 6–9 PM · Outer Ring Road</div>
+                  <div class="anom-conf">Confidence: 91%</div>
+                </div>
+              </div>
+              <div class="anomaly-card medium">
+                <div class="anom-dot"></div>
+                <div class="anom-content">
+                  <div class="anom-title">Demand Surge</div>
+                  <div class="anom-detail">Ridership +34% · Weekend · MG Road</div>
+                  <div class="anom-conf">Confidence: 78%</div>
+                </div>
+              </div>
+              <div class="anomaly-card low">
+                <div class="anom-dot"></div>
+                <div class="anom-content">
+                  <div class="anom-title">Route Delay</div>
+                  <div class="anom-detail">Route 201G · Mon AM · Whitefield</div>
+                  <div class="anom-conf">Confidence: 65%</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECONDARY CHARTS -->
+      <div class="secondary-charts-grid">
+        <div class="glass-panel secondary-chart-panel">
+          <div class="secondary-chart-title">Historical vs Predicted</div>
+          <canvas id="secondary-chart-1" height="120"></canvas>
+        </div>
+        <div class="glass-panel secondary-chart-panel">
+          <div class="secondary-chart-title">Feature Importance</div>
+          <canvas id="secondary-chart-2" height="120"></canvas>
+        </div>
+        <div class="glass-panel secondary-chart-panel">
+          <div class="secondary-chart-title">Error Distribution</div>
+          <canvas id="secondary-chart-3" height="120"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════ MODULE: COMMUNITY INSIGHTS ═══════════════════ -->
+    <section class="module" id="module-insights">
+      <div class="module-header">
+        <div>
+          <h1 class="module-title">Community Insights</h1>
+          <p class="module-subtitle">Pattern detection, sentiment analysis, and community well-being indicators</p>
+        </div>
+        <div class="module-actions">
+          <button class="btn btn-ghost"><i data-lucide="filter"></i> Filter</button>
+          <button class="btn btn-primary"><i data-lucide="download"></i> Report</button>
+        </div>
+      </div>
+
+      <div class="insights-grid">
+        <!-- SENTIMENT RADAR -->
+        <div class="glass-panel">
+          <div class="panel-header">
+            <h2 class="panel-title"><i data-lucide="radar"></i> Citizen Sentiment Radar</h2>
+            <span class="time-label">Last 30 days</span>
+          </div>
+          <div class="chart-wrapper radar-wrapper">
+            <canvas id="sentiment-radar-chart"></canvas>
+          </div>
+        </div>
+
+        <!-- TOP ISSUES -->
+        <div class="glass-panel">
+          <div class="panel-header">
+            <h2 class="panel-title"><i data-lucide="list-ordered"></i> Top Community Issues</h2>
+            <span class="time-label">Ranked by volume</span>
+          </div>
+          <div class="issue-list" id="issue-list">
+            <div class="issue-row" style="--rank-color: #ef4444">
+              <div class="issue-rank">1</div>
+              <div class="issue-bar-wrap">
+                <div class="issue-name">Pothole & Road Damage</div>
+                <div class="issue-bar-track"><div class="issue-bar" style="width:87%; background: #ef4444"></div></div>
+              </div>
+              <div class="issue-count">4,231</div>
+            </div>
+            <div class="issue-row" style="--rank-color: #f59e0b">
+              <div class="issue-rank">2</div>
+              <div class="issue-bar-wrap">
+                <div class="issue-name">Water Supply Disruption</div>
+                <div class="issue-bar-track"><div class="issue-bar" style="width:72%; background: #f59e0b"></div></div>
+              </div>
+              <div class="issue-count">3,517</div>
+            </div>
+            <div class="issue-row" style="--rank-color: #8b5cf6">
+              <div class="issue-rank">3</div>
+              <div class="issue-bar-wrap">
+                <div class="issue-name">Garbage Collection Delays</div>
+                <div class="issue-bar-track"><div class="issue-bar" style="width:61%; background: #8b5cf6"></div></div>
+              </div>
+              <div class="issue-count">2,978</div>
+            </div>
+            <div class="issue-row" style="--rank-color: #06b6d4">
+              <div class="issue-rank">4</div>
+              <div class="issue-bar-wrap">
+                <div class="issue-name">Streetlight Failures</div>
+                <div class="issue-bar-track"><div class="issue-bar" style="width:48%; background: #06b6d4"></div></div>
+              </div>
+              <div class="issue-count">2,344</div>
+            </div>
+            <div class="issue-row" style="--rank-color: #10b981">
+              <div class="issue-rank">5</div>
+              <div class="issue-bar-wrap">
+                <div class="issue-name">Park & Green Space Neglect</div>
+                <div class="issue-bar-track"><div class="issue-bar" style="width:36%; background: #10b981"></div></div>
+              </div>
+              <div class="issue-count">1,759</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SENTIMENT TREND -->
+        <div class="glass-panel span-2">
+          <div class="panel-header">
+            <h2 class="panel-title"><i data-lucide="trending-up"></i> Sentiment Trend by Domain</h2>
+            <span class="time-label">90-day window</span>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="sentiment-trend-chart"></canvas>
+          </div>
+        </div>
+
+        <!-- PATTERN DETECTION -->
+        <div class="glass-panel">
+          <div class="panel-header">
+            <h2 class="panel-title"><i data-lucide="search"></i> Pattern Detection</h2>
+            <span class="ai-label">AI</span>
+          </div>
+          <div class="pattern-list">
+            <div class="pattern-card">
+              <div class="pattern-icon recurring"><i data-lucide="rotate-cw"></i></div>
+              <div class="pattern-content">
+                <div class="pattern-title">Seasonal Spike</div>
+                <div class="pattern-desc">Air quality worsens 40% every October–January. Pattern consistent across 3 years.</div>
+                <div class="pattern-tags"><span class="tag env">Environment</span><span class="tag seasonal">Seasonal</span></div>
+              </div>
+            </div>
+            <div class="pattern-card">
+              <div class="pattern-icon anomaly"><i data-lucide="zap"></i></div>
+              <div class="pattern-content">
+                <div class="pattern-title">Monday Peak</div>
+                <div class="pattern-desc">311 call volume spikes 68% on Monday mornings, primarily pothole and water complaints.</div>
+                <div class="pattern-tags"><span class="tag community">Community</span><span class="tag weekly">Weekly</span></div>
+              </div>
+            </div>
+            <div class="pattern-card">
+              <div class="pattern-icon trend"><i data-lucide="trending-up"></i></div>
+              <div class="pattern-content">
+                <div class="pattern-title">Correlation Found</div>
+                <div class="pattern-desc">Hospital ER visits correlate strongly (r=0.82) with poor air quality days in Whitefield.</div>
+                <div class="pattern-tags"><span class="tag health">Health</span><span class="tag env">Environment</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- DEMOGRAPHIC BREAKDOWN -->
+        <div class="glass-panel">
+          <div class="panel-header">
+            <h2 class="panel-title"><i data-lucide="pie-chart"></i> Issue Distribution by Zone</h2>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="zone-doughnut-chart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════ MODULE: DECISION ADVISOR ═══════════════════ -->
+    <section class="module" id="module-advisor">
+      <div class="module-header">
+        <div>
+          <h1 class="module-title">Decision Advisor</h1>
+          <p class="module-subtitle">AI-generated action recommendations ranked by impact, urgency, and resource efficiency</p>
+        </div>
+        <div class="module-actions">
+          <button class="btn btn-ghost"><i data-lucide="sliders-horizontal"></i> Filters</button>
+          <button class="btn btn-primary"><i data-lucide="plus"></i> New Analysis</button>
+        </div>
+      </div>
+
+      <div class="advisor-layout">
+        <!-- RECOMMENDATIONS LIST -->
+        <div class="advisor-main">
+          <div class="advisor-toolbar">
+            <div class="advisor-tabs">
+              <button class="adv-tab active">All (7)</button>
+              <button class="adv-tab">Critical (2)</button>
+              <button class="adv-tab">High (3)</button>
+              <button class="adv-tab">Medium (2)</button>
+            </div>
+            <div class="advisor-sort">
+              <label>Sort by:</label>
+              <select id="advisor-sort">
+                <option>Impact Score</option>
+                <option>Urgency</option>
+                <option>Feasibility</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="recommendation-list" id="recommendation-list">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- EXPLAINABILITY PANEL -->
+        <div class="advisor-side">
+          <div class="glass-panel explain-panel" id="explain-panel">
+            <div class="explain-header">
+              <h3><i data-lucide="sparkles"></i> AI Explainability</h3>
+              <span class="ai-label">XAI</span>
+            </div>
+            <div class="explain-content" id="explain-content">
+              <p class="explain-placeholder">Select a recommendation to see why the AI suggested it and what data drove this decision.</p>
+            </div>
+          </div>
+
+          <div class="glass-panel impact-matrix-panel">
+            <h3 class="panel-title"><i data-lucide="grid-2x2"></i> Impact Matrix</h3>
+            <div class="matrix-grid">
+              <div class="matrix-label-x">← Lower Impact — Higher Impact →</div>
+              <div class="matrix-plot" id="impact-matrix">
+                <!-- JS rendered -->
+              </div>
+              <div class="matrix-label-y">Feasibility ↑</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════ MODULE: DATA SOURCES ═══════════════════ -->
+    <section class="module" id="module-datasources">
+      <div class="module-header">
+        <div>
+          <h1 class="module-title">Data Sources</h1>
+          <p class="module-subtitle">Connected data pipelines, ingestion status, and quality monitoring</p>
+        </div>
+        <div class="module-actions">
+          <button class="btn btn-ghost"><i data-lucide="plus-circle"></i> Add Source</button>
+          <button class="btn btn-primary"><i data-lucide="refresh-cw"></i> Sync All</button>
+        </div>
+      </div>
+
+      <!-- PIPELINE VIZ -->
+      <div class="glass-panel pipeline-panel">
+        <h2 class="panel-title"><i data-lucide="workflow"></i> Data Pipeline Architecture</h2>
+        <div class="pipeline-flow">
+          <div class="pipe-stage">
+            <div class="pipe-stage-label">Sources</div>
+            <div class="pipe-nodes">
+              <div class="pipe-node iot">IoT Sensors</div>
+              <div class="pipe-node api">City APIs</div>
+              <div class="pipe-node social">Social Media</div>
+              <div class="pipe-node gov">Gov Records</div>
+              <div class="pipe-node survey">Surveys</div>
+            </div>
+          </div>
+          <div class="pipe-arrow"><i data-lucide="arrow-right"></i></div>
+          <div class="pipe-stage">
+            <div class="pipe-stage-label">Ingestion</div>
+            <div class="pipe-nodes">
+              <div class="pipe-node pubsub">Pub/Sub</div>
+              <div class="pipe-node dataflow">Dataflow</div>
+              <div class="pipe-node batch">BigQuery</div>
+            </div>
+          </div>
+          <div class="pipe-arrow"><i data-lucide="arrow-right"></i></div>
+          <div class="pipe-stage">
+            <div class="pipe-stage-label">Processing</div>
+            <div class="pipe-nodes">
+              <div class="pipe-node clean">Data Clean</div>
+              <div class="pipe-node feature">Feature Eng.</div>
+              <div class="pipe-node embed">Embeddings</div>
+            </div>
+          </div>
+          <div class="pipe-arrow"><i data-lucide="arrow-right"></i></div>
+          <div class="pipe-stage">
+            <div class="pipe-stage-label">AI Layer</div>
+            <div class="pipe-nodes">
+              <div class="pipe-node vertex">Vertex AI</div>
+              <div class="pipe-node gemini">Gemini</div>
+              <div class="pipe-node rag">RAG Engine</div>
+            </div>
+          </div>
+          <div class="pipe-arrow"><i data-lucide="arrow-right"></i></div>
+          <div class="pipe-stage">
+            <div class="pipe-stage-label">Insights</div>
+            <div class="pipe-nodes">
+              <div class="pipe-node dash">Dashboard</div>
+              <div class="pipe-node alert-n">Alerts</div>
+              <div class="pipe-node api-out">APIs</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SOURCE CARDS -->
+      <div class="sources-grid" id="sources-grid">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- ═══════════════════ MODULE: REPORTS ═══════════════════ -->
+    <section class="module" id="module-reports">
+      <div class="module-header">
+        <div>
+          <h1 class="module-title">Reports & Alerts</h1>
+          <p class="module-subtitle">Automated intelligence reports, alert configurations, and export management</p>
+        </div>
+        <div class="module-actions">
+          <button class="btn btn-ghost"><i data-lucide="bell-plus"></i> New Alert</button>
+          <button class="btn btn-primary"><i data-lucide="file-plus"></i> Generate Report</button>
+        </div>
+      </div>
+
+      <div class="reports-grid">
+        <!-- REPORT CARDS -->
+        <div class="glass-panel reports-list-panel">
+          <div class="panel-header">
+            <h2 class="panel-title"><i data-lucide="file-text"></i> Recent Reports</h2>
+          </div>
+          <div class="reports-list" id="reports-list">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- ALERT RULES -->
+        <div class="glass-panel alerts-panel">
+          <div class="panel-header">
+            <h2 class="panel-title"><i data-lucide="bell"></i> Alert Rules</h2>
+            <button class="btn btn-ghost btn-sm"><i data-lucide="plus"></i> Add</button>
+          </div>
+          <div class="alert-rules-list" id="alert-rules">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- EXPORT CENTER -->
+        <div class="glass-panel export-panel">
+          <div class="panel-header">
+            <h2 class="panel-title"><i data-lucide="share-2"></i> Export Center</h2>
+          </div>
+          <div class="export-options">
+            <button class="export-btn" id="export-pdf-btn">
+              <i data-lucide="file-type-2"></i>
+              <span>PDF Report</span>
+              <span class="export-desc">Full analytics report</span>
+            </button>
+            <button class="export-btn" id="export-csv-btn">
+              <i data-lucide="table-2"></i>
+              <span>CSV Data</span>
+              <span class="export-desc">Raw data export</span>
+            </button>
+            <button class="export-btn" id="export-json-btn">
+              <i data-lucide="braces"></i>
+              <span>JSON API</span>
+              <span class="export-desc">Structured data feed</span>
+            </button>
+            <button class="export-btn" id="export-looker-btn">
+              <i data-lucide="bar-chart-3"></i>
+              <span>Looker Studio</span>
+              <span class="export-desc">Interactive BI dashboard</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- SCHEDULE -->
+        <div class="glass-panel schedule-panel">
+          <div class="panel-header">
+            <h2 class="panel-title"><i data-lucide="calendar"></i> Automated Schedule</h2>
+          </div>
+          <div class="schedule-list">
+            <div class="schedule-item">
+              <div class="schedule-icon"><i data-lucide="sun"></i></div>
+              <div class="schedule-info">
+                <div class="schedule-name">Daily Briefing</div>
+                <div class="schedule-time">Every day at 7:00 AM</div>
+              </div>
+              <div class="schedule-toggle active" data-id="daily"></div>
+            </div>
+            <div class="schedule-item">
+              <div class="schedule-icon"><i data-lucide="calendar-days"></i></div>
+              <div class="schedule-info">
+                <div class="schedule-name">Weekly Digest</div>
+                <div class="schedule-time">Every Monday at 9:00 AM</div>
+              </div>
+              <div class="schedule-toggle active" data-id="weekly"></div>
+            </div>
+            <div class="schedule-item">
+              <div class="schedule-icon"><i data-lucide="alert-triangle"></i></div>
+              <div class="schedule-info">
+                <div class="schedule-name">Anomaly Alerts</div>
+                <div class="schedule-time">Real-time · Threshold triggered</div>
+              </div>
+              <div class="schedule-toggle active" data-id="anomaly"></div>
+            </div>
+            <div class="schedule-item">
+              <div class="schedule-icon"><i data-lucide="moon"></i></div>
+              <div class="schedule-info">
+                <div class="schedule-name">Monthly Summary</div>
+                <div class="schedule-time">1st of every month · 8:00 AM</div>
+              </div>
+              <div class="schedule-toggle" data-id="monthly"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- NOTIFICATION PANEL -->
+<div class="notif-panel glass-panel" id="notif-panel">
+  <div class="notif-panel-header">
+    <h3>Notifications</h3>
+    <button id="mark-all-read" class="btn btn-ghost btn-sm">Mark all read</button>
+  </div>
+  <div class="notif-list" id="notif-list">
+    <div class="notif-item unread critical">
+      <div class="notif-dot"></div>
+      <div class="notif-content">
+        <div class="notif-title">🔴 Critical: AQI Spike Detected</div>
+        <div class="notif-desc">Whitefield AQI reached 187 — 42% above baseline. Immediate action required.</div>
+        <div class="notif-time">2 min ago</div>
+      </div>
+    </div>
+    <div class="notif-item unread">
+      <div class="notif-dot"></div>
+      <div class="notif-content">
+        <div class="notif-title">⚡ Energy demand at 96% capacity</div>
+        <div class="notif-desc">South Bengaluru grid approaching peak load. Load shedding risk in 4 hours.</div>
+        <div class="notif-time">15 min ago</div>
+      </div>
+    </div>
+    <div class="notif-item unread">
+      <div class="notif-dot"></div>
+      <div class="notif-content">
+        <div class="notif-title">🚌 Transit delay forecast ready</div>
+        <div class="notif-desc">7-day transit forecast generated. 3 high-risk routes identified.</div>
+        <div class="notif-time">1 hour ago</div>
+      </div>
+    </div>
+    <div class="notif-item">
+      <div class="notif-content">
+        <div class="notif-title">📊 Weekly report published</div>
+        <div class="notif-desc">This week's city intelligence digest is ready for review.</div>
+        <div class="notif-time">Yesterday</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div id="toast-container"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
