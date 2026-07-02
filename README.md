@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/rockerspace/CivicMind-AI"><strong>🌐 Live Demo</strong></a> ·
+  <a href="https://civicmind-ai-nine.vercel.app"><strong>🌐 Live Demo</strong></a> ·
   <a href="#-modules"><strong>📋 Features</strong></a> ·
   <a href="#-google-cloud-architecture"><strong>☁️ Architecture</strong></a> ·
   <a href="#-quick-start"><strong>🚀 Quick Start</strong></a>
@@ -245,6 +245,35 @@ CivicMind-AI/
 - **Status colors**: Green (normal) · Amber (moderate) · Red (critical)
 - **Typography**: Space Grotesk (headings) · Inter (body) · JetBrains Mono (data)
 - **Animations**: CSS keyframes · Chart.js transitions · Typing effects · Pulse indicators
+
+---
+
+## 🛡️ AI Guardrails Safety Layer
+
+CivicMind AI runs a real-time, multi-stage input/output safety gate (`GuardrailEngine`) to ensure responsible, neutral, and secure interactions:
+
+| Guardrail Layer | Stage | Validation Performed | Violation Action |
+|:---|:---|:---|:---|
+| **1. Length Validator** | Input | Restricts input query length (max 500 characters) | **BLOCK** |
+| **2. Rate Limiter** | Input | Limits queries to max 10/minute to prevent system abuse | **BLOCK** |
+| **3. Prompt Injection** | Input | Scans for override commands (e.g., *"ignore previous rules"*) | **BLOCK** |
+| **4. Toxicity Filter** | Input | Blocks violent, harmful, or illegal query content | **BLOCK** |
+| **5. PII Detector** | Input | Detects and warns about phone, email, Aadhaar, and PAN inputs | **FLAG** |
+| **6. Topic Relevance** | Input | Verifies query is related to civic data, urban issues, or city administration | **FLAG** |
+| **7. Bias Detector** | Input | Detects political figures and parties to enforce neutral analysis | **FLAG** |
+| **8. Confidence Gate** | Output | Flags outputs where forecast or RAG confidence drops below 70% | **FLAG** |
+
+Interactive rule status indicators (`PASS`, `FLAG`, `BLOCK`) update live in the sidebar context panel for every query.
+
+---
+
+## 🚀 Live Vercel Deployment
+
+The application is deployed on Vercel and is fully configured for static routing and clean URLs.
+
+- **Production URL:** [https://civicmind-ai-nine.vercel.app](https://civicmind-ai-nine.vercel.app)
+- **Deployment Platform:** Vercel (Production branch synced)
+- **Configuration:** `vercel.json` contains custom routing for standard HTML5 navigation support.
 
 ---
 
